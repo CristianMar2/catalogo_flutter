@@ -9,6 +9,8 @@ class TelaCadastroProduto extends StatefulWidget {
 }
 
 class _TelaCadastroProdutoState extends State<TelaCadastroProduto> {
+  final _chaveFormulario = GlobalKey<FormState>();
+
   final _controladorNome = TextEditingController();
   final _controladorPreco = TextEditingController();
   
@@ -22,31 +24,19 @@ class _TelaCadastroProdutoState extends State<TelaCadastroProduto> {
   }
 
   void _salvarProduto() {
-    final nome = _controladorNome.text.trim();
-    final textoPreco = _controladorPreco.text.trim().replaceAll(',', '.');
+    if (_chaveFormulario.currentState!.validate()) {
+      final nome = _controladorNome.text.trim();
+      final textoPreco = _controladorPreco.text.trim().replaceAll(',', '.');
+      final precoConvertido = double.parse(textoPreco);
 
-    if (nome.isEmpty || textoPreco.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Preencha todos os campos")),
+      final produto = Produto(
+        nome: nome,
+        preco: precoConvertido,
+        icone: _iconeSelecionado,
       );
-      return;
+      
+      Navigator.pop(context, produto);
     }
-
-    final precoConvertido = double.tryParse(textoPreco);
-    if (precoConvertido == null || precoConvertido <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Preço inválido")),
-      );
-      return;
-    }
-
-    final produto = Produto(
-      nome: nome,
-      preco: precoConvertido,
-      icone: _iconeSelecionado,
-    );
-    
-    Navigator.pop(context, produto);
   }
 
   @override
@@ -57,45 +47,66 @@ class _TelaCadastroProdutoState extends State<TelaCadastroProduto> {
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TextField(
-              controller: _controladorNome,
-              decoration: const InputDecoration(
-                labelText: "Nome do produto", 
+        child: Form(
+          key: _chaveFormulario,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _controladorNome,
+                decoration: const InputDecoration(
+                  labelText: "Nome do produto",
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'A informação do nome é obrigatória.';}
+                  return null;
+                },
               ),
-            ),
-            TextField(
-              controller: _controladorPreco,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: "Preço (ex: 1234.56)",
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _controladorPreco,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: "Preço (ex: 1234.56)",
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'A informação do preço é obrigatória.';
+                  }
+                  final textoPreco = value.trim().replaceAll(',', '.');
+                  final precoConvertido = double.tryParse(textoPreco);
+                  if (precoConvertido == null || precoConvertido <= 0) {
+                    return 'Informe um valor numérico maior que zero.';
+                  }
+                  return null;
+                },
               ),
-            ),
-            const SizedBox(height: 20),
-            DropdownButton<IconData>(
-              value: _iconeSelecionado,
-              items: const [
-                DropdownMenuItem(value: Icons.shopping_bag, child: Text("Sacola")),
-                DropdownMenuItem(value: Icons.phone_iphone, child: Text("Smartphone")),
-                DropdownMenuItem(value: Icons.laptop_mac, child: Text("Notebook")),
-                DropdownMenuItem(value: Icons.watch, child: Text("Relógio")),
-              ],
-              onChanged: (value) {
-                setState(() {
-                  _iconeSelecionado = value ?? Icons.shopping_bag;
-                });
-              },
-            ),
-            const SizedBox(height: 30),
-            ElevatedButton(
-              onPressed: _salvarProduto, 
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
-              child: const Text("Salvar", style: TextStyle(color: Colors.white)),
-            ),
-          ],
+              const SizedBox(height: 20),
+              DropdownButton<IconData>(
+                value: _iconeSelecionado,
+                isExpanded: true,
+                items: const [
+                  DropdownMenuItem(value: Icons.shopping_bag, child: Text("Sacola")),
+                  DropdownMenuItem(value: Icons.phone_iphone, child: Text("Smartphone")),
+                  DropdownMenuItem(value: Icons.laptop_mac, child: Text("Notebook")),
+                  DropdownMenuItem(value: Icons.watch, child: Text("Relógio")),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _iconeSelecionado = value ?? Icons.shopping_bag;
+                  });
+                },
+              ),
+              const SizedBox(height: 30),
+              ElevatedButton(
+                onPressed: _salvarProduto,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                child: const Text("Salvar", style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
         ),
       ),
     );
